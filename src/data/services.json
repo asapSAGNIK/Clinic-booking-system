@@ -1,0 +1,107 @@
+[
+    {
+        "id": "srv_001",
+        "name": "General Health Checkup",
+        "description": "Comprehensive health screening including blood tests and vitals",
+        "basePrice": 800,
+        "gender": "ALL"
+    },
+    {
+        "id": "srv_002",
+        "name": "Blood Test - Complete",
+        "description": "Complete blood count (CBC) and basic metabolic panel",
+        "basePrice": 500,
+        "gender": "ALL"
+    },
+    {
+        "id": "srv_003",
+        "name": "X-Ray - Chest",
+        "description": "Chest X-ray for respiratory assessment",
+        "basePrice": 600,
+        "gender": "ALL"
+    },
+    {
+        "id": "srv_004",
+        "name": "ECG",
+        "description": "Electrocardiogram for heart health monitoring",
+        "basePrice": 400,
+        "gender": "ALL"
+    },
+    {
+        "id": "srv_005",
+        "name": "Diabetes Screening",
+        "description": "Fasting blood sugar and HbA1c test",
+        "basePrice": 350,
+        "gender": "ALL"
+    },
+    {
+        "id": "srv_006",
+        "name": "Thyroid Function Test",
+        "description": "TSH, T3, and T4 levels assessment",
+        "basePrice": 450,
+        "gender": "ALL"
+    },
+    {
+        "id": "srv_007",
+        "name": "Prostate Screening (PSA)",
+        "description": "Prostate-specific antigen test for men",
+        "basePrice": 700,
+        "gender": "M"
+    },
+    {
+        "id": "srv_008",
+        "name": "Testosterone Level Test",
+        "description": "Male hormone level assessment",
+        "basePrice": 550,
+        "gender": "M"
+    },
+    {
+        "id": "srv_009",
+        "name": "Gynecological Consultation",
+        "description": "Women's health consultation and examination",
+        "basePrice": 650,
+        "gender": "F"
+    },
+    {
+        "id": "srv_010",
+        "name": "Mammography",
+        "description": "Breast cancer screening for women",
+        "basePrice": 1200,
+        "gender": "F"
+    },
+    {
+        "id": "srv_011",
+        "name": "Pap Smear Test",
+        "description": "Cervical cancer screening",
+        "basePrice": 500,
+        "gender": "F"
+    },
+    {
+        "id": "srv_012",
+        "name": "Bone Density Scan",
+        "description": "Osteoporosis screening (recommended for women)",
+        "basePrice": 850,
+        "gender": "F"
+    },
+    {
+        "id": "srv_013",
+        "name": "Ultrasound - Abdomen",
+        "description": "Abdominal ultrasound imaging",
+        "basePrice": 900,
+        "gender": "ALL"
+    },
+    {
+        "id": "srv_014",
+        "name": "Liver Function Test",
+        "description": "Comprehensive liver enzyme panel",
+        "basePrice": 400,
+        "gender": "ALL"
+    },
+    {
+        "id": "srv_015",
+        "name": "Kidney Function Test",
+        "description": "Creatinine and urea assessment",
+        "basePrice": 350,
+        "gender": "ALL"
+    }
+]
