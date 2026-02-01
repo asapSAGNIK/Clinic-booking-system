@@ -4,23 +4,44 @@ import Table from 'cli-table3';
 import { Booking, BookingStatus, MedicalService } from './api-client';
 
 /**
- * Display booking status with real-time updates
+ * Get status display info
+ */
+function getStatusInfo(status: BookingStatus): { icon: string; color: Function; message: string } {
+    switch (status) {
+        case BookingStatus.PENDING:
+            return { icon: '📤', color: chalk.gray, message: 'Booking request submitted' };
+        case BookingStatus.QUOTA_RESERVED:
+            return { icon: '✓', color: chalk.cyan, message: 'Quota checked and reserved' };
+        case BookingStatus.HOLIDAY_CHECKED:
+            return { icon: '✓', color: chalk.cyan, message: 'Holiday verification complete' };
+        case BookingStatus.PRICING_DONE:
+            return { icon: '✓', color: chalk.cyan, message: 'Price calculated with discounts' };
+        case BookingStatus.CONFIRMED:
+            return { icon: '✅', color: chalk.green, message: 'Booking confirmed!' };
+        case BookingStatus.FAILED:
+            return { icon: '❌', color: chalk.red, message: 'Booking failed' };
+        default:
+            return { icon: '🔄', color: chalk.gray, message: 'Processing...' };
+    }
+}
+
+/**
+ * Display booking status with real-time updates showing all intermediate states
  */
 export async function displayBookingProgress(
     bookingId: string,
     pollFn: () => Promise<{ booking: Booking; events: any[] }>
 ): Promise<Booking> {
-    const spinner = ora({
-        text: 'Submitting booking request...',
-        color: 'cyan'
-    }).start();
+    console.log(chalk.cyan('\n📡 Real-time Status Updates:'));
+    console.log(chalk.gray('─'.repeat(50)));
 
-    let lastStatus = BookingStatus.PENDING;
+    let lastStatus: BookingStatus | null = null;
     let booking: Booking | null = null;
+    const displayedStatuses: BookingStatus[] = [];
 
-    // Poll every 2 seconds
-    const pollInterval = 2000;
-    const maxAttempts = 30; // 60 seconds total
+    // Poll every 500ms for faster updates
+    const pollInterval = 500;
+    const maxAttempts = 120; // 60 seconds total
     let attempts = 0;
 
     while (attempts < maxAttempts) {
@@ -28,43 +49,41 @@ export async function displayBookingProgress(
             const response = await pollFn();
             booking = response.booking;
 
-            // Update spinner based on status
+            // Display new status if changed
             if (booking.status !== lastStatus) {
                 lastStatus = booking.status;
 
-                switch (booking.status) {
-                    case BookingStatus.PENDING:
-                        spinner.text = 'Booking request received...';
-                        break;
-                    case BookingStatus.PROCESSING:
-                        spinner.text = 'Processing booking (checking quotas, calculating discounts)...';
-                        break;
-                    case BookingStatus.CONFIRMED:
-                        spinner.succeed(chalk.green('✓ Booking confirmed!'));
-                        return booking;
-                    case BookingStatus.FAILED:
-                        spinner.fail(chalk.red('✗ Booking failed'));
-                        return booking;
-                }
-            }
+                // Show the status update
+                const info = getStatusInfo(booking.status);
+                const timestamp = new Date().toLocaleTimeString();
 
-            // Continue polling if not terminal status
-            if (booking.status === BookingStatus.CONFIRMED || booking.status === BookingStatus.FAILED) {
-                break;
+                console.log(
+                    chalk.gray(`  [${timestamp}] `) +
+                    info.color(`${info.icon} [${booking.status}] ${info.message}`)
+                );
+
+                displayedStatuses.push(booking.status);
+
+                // Terminal states - stop polling
+                if (booking.status === BookingStatus.CONFIRMED || booking.status === BookingStatus.FAILED) {
+                    break;
+                }
             }
 
             await new Promise(resolve => setTimeout(resolve, pollInterval));
             attempts++;
 
         } catch (error: any) {
-            spinner.fail(chalk.red(`Error: ${error.message}`));
+            console.log(chalk.red(`  ❌ Error: ${error.message}`));
             throw error;
         }
     }
 
     if (attempts >= maxAttempts) {
-        spinner.warn(chalk.yellow('Booking is taking longer than expected. Please check status later.'));
+        console.log(chalk.yellow('  ⚠ Booking is taking longer than expected.'));
     }
+
+    console.log(chalk.gray('─'.repeat(50)));
 
     return booking!;
 }
@@ -106,6 +125,11 @@ export function displayBookingResult(booking: Booking): void {
         console.log(chalk.red.bold('  ❌ BOOKING FAILED'));
         console.log('='.repeat(60));
         console.log(chalk.red(`\n  Reason: ${booking.errorMessage}`));
+
+        // Show compensation message if quota was reserved
+        if (booking.quotaConsumed === false && booking.errorMessage?.includes('System error')) {
+            console.log(chalk.yellow('\n  ⚠ Compensation: Quota reservation was rolled back.'));
+        }
     }
 
     console.log('\n' + '='.repeat(60) + '\n');

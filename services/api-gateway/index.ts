@@ -121,9 +121,19 @@ app.post('/booking', async (req: Request, res: Response) => {
     startSagaWorkflow(bookingId);
 });
 
-// SAGA Workflow - calls each service in sequence
+// Helper function to delay execution
+function delay(ms: number): Promise<void> {
+    return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+// SAGA Workflow - calls each service in sequence with delays for demo visibility
 async function startSagaWorkflow(bookingId: string): Promise<void> {
+    const DEMO_DELAY = 1500; // 1.5 seconds between each step for visible progress
+
     try {
+        // Small initial delay so CLI can start polling
+        await delay(500);
+
         // Step 1: Quota Service
         log('api-gateway', 'Calling Quota Service', { bookingId });
         const quotaResponse = await axios.post(`${SERVICE_URLS.QUOTA_SERVICE}/check-quota`, { bookingId });
@@ -132,6 +142,9 @@ async function startSagaWorkflow(bookingId: string): Promise<void> {
             log('api-gateway', 'Quota check failed', { bookingId, error: quotaResponse.data.error });
             return;
         }
+
+        // Delay so CLI can see QUOTA_RESERVED state
+        await delay(DEMO_DELAY);
 
         // Step 2: Holiday Service
         log('api-gateway', 'Calling Holiday Service', { bookingId });
@@ -143,6 +156,9 @@ async function startSagaWorkflow(bookingId: string): Promise<void> {
             return;
         }
 
+        // Delay so CLI can see HOLIDAY_CHECKED state
+        await delay(DEMO_DELAY);
+
         // Step 3: Pricing Service
         log('api-gateway', 'Calling Pricing Service', { bookingId });
         const pricingResponse = await axios.post(`${SERVICE_URLS.PRICING_SERVICE}/calculate-price`, { bookingId });
@@ -152,6 +168,9 @@ async function startSagaWorkflow(bookingId: string): Promise<void> {
             await triggerCompensation(bookingId, 'Pricing service error');
             return;
         }
+
+        // Delay so CLI can see PRICING_DONE state
+        await delay(DEMO_DELAY);
 
         // Step 4: Booking Service (Finalize)
         log('api-gateway', 'Calling Booking Service', { bookingId });

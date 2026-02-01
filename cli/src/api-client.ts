@@ -21,7 +21,9 @@ export interface BookingRequest {
 
 export enum BookingStatus {
     PENDING = 'PENDING',
-    PROCESSING = 'PROCESSING',
+    QUOTA_RESERVED = 'QUOTA_RESERVED',
+    HOLIDAY_CHECKED = 'HOLIDAY_CHECKED',
+    PRICING_DONE = 'PRICING_DONE',
     CONFIRMED = 'CONFIRMED',
     FAILED = 'FAILED'
 }
@@ -43,6 +45,9 @@ export interface Booking {
     status: BookingStatus;
     errorMessage?: string;
     referenceId?: string;
+    quotaConsumed?: boolean;
+    isHoliday?: boolean;
+    holidayApiError?: boolean;
     createdAt: string;
     updatedAt: string;
 }

@@ -1,11 +1,11 @@
 {
   "bookings": {
-    "dfa753b2-fbd8-4f65-9abd-8091538bed40": {
-      "id": "dfa753b2-fbd8-4f65-9abd-8091538bed40",
+    "c0b3de12-a6dc-4c3c-a59e-d5f195249082": {
+      "id": "c0b3de12-a6dc-4c3c-a59e-d5f195249082",
       "user": {
-        "name": "priya",
+        "name": "Priya",
         "gender": "F",
-        "dateOfBirth": "2000-02-01"
+        "dateOfBirth": "2000-02-02"
       },
       "services": [
         {
@@ -24,38 +24,36 @@
         }
       ],
       "basePrice": 1300,
-      "finalPrice": 1144,
+      "finalPrice": 0,
       "discountsApplied": {
-        "r1": true,
+        "r1": false,
         "r2": false
       },
       "discountBreakdown": {
-        "r1Amount": 156,
+        "r1Amount": 0,
         "r2Amount": 0
       },
-      "status": "CONFIRMED",
-      "createdAt": "2026-02-01T09:03:34.294Z",
-      "updatedAt": "2026-02-01T09:03:34.469Z",
-      "quotaConsumed": true,
+      "status": "FAILED",
+      "createdAt": "2026-02-01T19:43:37.704Z",
+      "updatedAt": "2026-02-01T19:43:41.232Z",
+      "quotaConsumed": false,
       "isHoliday": false,
       "holidayApiError": false,
-      "referenceId": "BK-ML3IK85G-SPXK"
+      "errorMessage": "Pricing service error"
     }
   },
   "quotas": {
-    "2026-02-01": {
-      "date": "2026-02-01",
-      "count": 1,
+    "2026-02-02": {
+      "date": "2026-02-02",
+      "count": 0,
       "limit": 100,
-      "reservations": {
-        "dfa753b2-fbd8-4f65-9abd-8091538bed40": "2026-02-01T09:03:34.364Z"
-      }
+      "reservations": {}
     }
   },
   "config": {
     "dailyQuotaLimit": 100,
     "simulateHolidayApiFailure": false,
-    "simulatePricingFailure": false,
+    "simulatePricingFailure": true,
     "isHoliday": false
   }
 }
