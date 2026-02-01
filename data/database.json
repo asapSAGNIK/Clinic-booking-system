@@ -1,0 +1,61 @@
+{
+  "bookings": {
+    "dfa753b2-fbd8-4f65-9abd-8091538bed40": {
+      "id": "dfa753b2-fbd8-4f65-9abd-8091538bed40",
+      "user": {
+        "name": "priya",
+        "gender": "F",
+        "dateOfBirth": "2000-02-01"
+      },
+      "services": [
+        {
+          "id": "srv_001",
+          "name": "General Health Checkup",
+          "description": "Comprehensive health screening",
+          "basePrice": 800,
+          "gender": "ALL"
+        },
+        {
+          "id": "srv_002",
+          "name": "Blood Test - Complete",
+          "description": "CBC and metabolic panel",
+          "basePrice": 500,
+          "gender": "ALL"
+        }
+      ],
+      "basePrice": 1300,
+      "finalPrice": 1144,
+      "discountsApplied": {
+        "r1": true,
+        "r2": false
+      },
+      "discountBreakdown": {
+        "r1Amount": 156,
+        "r2Amount": 0
+      },
+      "status": "CONFIRMED",
+      "createdAt": "2026-02-01T09:03:34.294Z",
+      "updatedAt": "2026-02-01T09:03:34.469Z",
+      "quotaConsumed": true,
+      "isHoliday": false,
+      "holidayApiError": false,
+      "referenceId": "BK-ML3IK85G-SPXK"
+    }
+  },
+  "quotas": {
+    "2026-02-01": {
+      "date": "2026-02-01",
+      "count": 1,
+      "limit": 100,
+      "reservations": {
+        "dfa753b2-fbd8-4f65-9abd-8091538bed40": "2026-02-01T09:03:34.364Z"
+      }
+    }
+  },
+  "config": {
+    "dailyQuotaLimit": 100,
+    "simulateHolidayApiFailure": false,
+    "simulatePricingFailure": false,
+    "isHoliday": false
+  }
+}

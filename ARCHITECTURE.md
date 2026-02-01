@@ -1,140 +1,163 @@
 # Architecture Overview
 
-## System Design
+## Microservices Design
 
-This is an **event-driven booking system** implementing the **SAGA Choreography Pattern** for distributed transaction management.
+This system implements **5 independent microservices** communicating via HTTP, following the **SAGA Choreography Pattern**.
+
+```
+                                    ┌─────────────────┐
+                                    │      CLI        │
+                                    └────────┬────────┘
+                                             │
+                                    ┌────────▼────────┐
+                                    │  API Gateway    │
+                                    │   (port 3000)   │
+                                    └────────┬────────┘
+                                             │
+           ┌─────────────────────────────────┼─────────────────────────────────┐
+           │                                 │                                 │
+           ▼                                 ▼                                 ▼
+   ┌───────────────┐                ┌───────────────┐                ┌───────────────┐
+   │ Quota Service │                │Holiday Service│                │Pricing Service│
+   │  (port 3001)  │                │  (port 3002)  │                │  (port 3003)  │
+   └───────────────┘                └───────────────┘                └───────────────┘
+           │                                                                   │
+           └───────────────────────────────────────────────────────────────────┘
+                                             │
+                                    ┌────────▼────────┐
+                                    │Booking Service  │
+                                    │   (port 3004)   │
+                                    └─────────────────┘
+```
+
+---
+
+## Service Responsibilities
+
+### API Gateway (Port 3000)
+- **Entry point** for all client requests
+- **Orchestrates SAGA workflow** by calling services sequentially
+- Triggers **compensation** on failures
+- Exposes REST API for CLI
+
+### Quota Service (Port 3001)
+- Checks if booking qualifies for R1 discount
+- **Reserves quota slot** atomically
+- **Releases quota** during compensation
+- Tracks daily quota count
+
+### Holiday Service (Port 3002)
+- Checks if today is a national holiday
+- Simulates third-party API (Calendarific)
+- Handles **API failures gracefully**
+- Never blocks booking on failure
+
+### Pricing Service (Port 3003)
+- Calculates **R1 discount (12%)** if eligible
+- Calculates **R2 discount (3%)** if holiday
+- Computes final price
+
+### Booking Service (Port 3004)
+- Generates **reference ID** on success
+- Updates booking to **CONFIRMED**
+- Marks booking as **FAILED** on errors
+
+---
+
+## SAGA Choreography Pattern
+
+### What is SAGA?
+
+SAGA is a pattern for managing distributed transactions without locks. Each step:
+1. Performs its action
+2. If it fails, triggers **compensation** to undo previous steps
+
+### Our SAGA Flow
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│                         CLI Client                               │
-│  (Interactive prompts, real-time polling, result display)       │
-└────────────────────────────┬────────────────────────────────────┘
-                             │ HTTP
-                             ▼
+│                        SUCCESS PATH                              │
+├─────────────────────────────────────────────────────────────────┤
+│  API Gateway                                                     │
+│      │                                                           │
+│      ├──► Quota Service ──► Reserve quota                        │
+│      │                                                           │
+│      ├──► Holiday Service ──► Check holiday                      │
+│      │                                                           │
+│      ├──► Pricing Service ──► Calculate discounts                │
+│      │                                                           │
+│      └──► Booking Service ──► Generate reference ID              │
+│                                                                  │
+│  Result: CONFIRMED                                               │
+└─────────────────────────────────────────────────────────────────┘
+
 ┌─────────────────────────────────────────────────────────────────┐
-│                      Express API Layer                           │
-│  /services  /booking  /booking/:id  /quota  /config  /reset     │
-└────────────────────────────┬────────────────────────────────────┘
-                             │
-                             ▼
-┌─────────────────────────────────────────────────────────────────┐
-│                    Event Bus (EventEmitter)                      │
-│  Simulates Pub/Sub messaging for SAGA choreography              │
-└────┬──────────┬──────────┬──────────┬──────────┬───────────────┘
-     │          │          │          │          │
-     ▼          ▼          ▼          ▼          ▼
-┌─────────┐ ┌─────────┐ ┌─────────┐ ┌─────────┐ ┌─────────────┐
-│  Quota  │ │ Holiday │ │ Pricing │ │ Booking │ │ Compensate  │
-│ Service │ │ Service │ │ Service │ │ Service │ │   Service   │
-└─────────┘ └─────────┘ └─────────┘ └─────────┘ └─────────────┘
-                             │
-                             ▼
-┌─────────────────────────────────────────────────────────────────┐
-│                   In-Memory Database (Maps)                      │
-│  bookings: Map<id, Booking>    quotas: Map<date, DailyQuota>    │
+│                        FAILURE PATH                              │
+├─────────────────────────────────────────────────────────────────┤
+│  API Gateway                                                     │
+│      │                                                           │
+│      ├──► Quota Service ──► Reserve quota (count: 0 → 1)        │
+│      │                                                           │
+│      ├──► Holiday Service ──► OK                                 │
+│      │                                                           │
+│      ├──► Pricing Service ──► FAILS!                             │
+│      │                                                           │
+│      ├──► Quota Service /compensate ──► Release quota (1 → 0)   │
+│      │                                                           │
+│      └──► Booking Service /fail ──► Mark as FAILED              │
+│                                                                  │
+│  Result: FAILED (with rollback)                                  │
 └─────────────────────────────────────────────────────────────────┘
 ```
 
 ---
 
-## SAGA Choreography Flow
+## Data Flow
 
-### Successful Booking
-```
-booking.created → quota.reserved → holiday.checked → pricing.calculated → booking.confirmed
-```
+### Shared Database
 
-### Failed Booking (with Compensation)
-```
-booking.created → quota.reserved → holiday.checked → pricing.FAILED
-                                                          ↓
-                                            compensate-quota (releases quota)
-                                                          ↓
-                                                   booking.failed
-```
+All services read/write to a **shared JSON file** (`data/database.json`):
 
----
-
-## Event Types
-
-| Event | Publisher | Subscriber | Purpose |
-|-------|-----------|------------|---------|
-| `booking.created` | API | Quota Service | Start SAGA |
-| `quota.reserved` | Quota | Holiday Service | Quota secured |
-| `quota.failed` | Quota | Booking Service | Quota exhausted |
-| `holiday.checked` | Holiday | Pricing Service | Holiday status |
-| `pricing.calculated` | Pricing | Booking Service | Final price ready |
-| `booking.confirmed` | Booking | - | Success terminal |
-| `booking.failed` | Any | Compensate | Trigger rollback |
-
----
-
-## Component Responsibilities
-
-### Quota Service
-- Checks daily R1 discount quota
-- Reserves slot atomically
-- Releases slot on compensation
-
-### Holiday Service
-- Checks if today is a national holiday
-- Handles API failures gracefully
-- Never blocks booking on failure
-
-### Pricing Service
-- Applies R1 discount (12%) if eligible
-- Applies R2 discount (3%) if holiday
-- Calculates final price
-
-### Booking Service
-- Creates initial booking record
-- Generates reference ID on success
-- Updates final status
-
-### Compensate Service
-- Releases reserved quota on failures
-- Ensures system consistency
-
----
-
-## Data Models
-
-### Booking
-```typescript
+```json
 {
-  id: string,
-  user: { name, gender, dateOfBirth },
-  services: MedicalService[],
-  basePrice: number,
-  finalPrice: number,
-  discountsApplied: { r1: boolean, r2: boolean },
-  status: 'PENDING' | 'PROCESSING' | 'CONFIRMED' | 'FAILED',
-  referenceId?: string,
-  errorMessage?: string
+  "bookings": { ... },
+  "quotas": { ... },
+  "config": {
+    "dailyQuotaLimit": 100,
+    "simulateHolidayApiFailure": false,
+    "simulatePricingFailure": false,
+    "isHoliday": false
+  }
 }
 ```
 
-### DailyQuota
-```typescript
-{
-  date: string,        // YYYY-MM-DD
-  count: number,       // Current count
-  limit: number,       // Max allowed (default: 100)
-  reservations: {}     // Booking IDs with timestamps
-}
-```
+This simulates a shared database (like Firestore) in a local environment.
 
 ---
 
-## Scalability Notes
+## Communication Protocol
 
-While this implementation runs as a single Express server, the architecture is **designed for serverless deployment**:
+Services communicate via **synchronous HTTP**:
 
-| Local | Serverless Equivalent |
-|-------|----------------------|
-| Express routes | Cloud Functions (HTTP trigger) |
-| EventEmitter | Pub/Sub topics |
-| In-memory Maps | Firestore/DynamoDB |
-| Console logs | Cloud Logging |
+| From | To | Method | Endpoint |
+|------|----|--------|----------|
+| API Gateway | Quota Service | POST | `/check-quota` |
+| API Gateway | Quota Service | POST | `/compensate` |
+| API Gateway | Holiday Service | POST | `/check-holiday` |
+| API Gateway | Pricing Service | POST | `/calculate-price` |
+| API Gateway | Booking Service | POST | `/finalize` |
+| API Gateway | Booking Service | POST | `/fail` |
 
-The SAGA pattern and event-driven design remain identical.
+---
+
+## Scalability Considerations
+
+Each service is **stateless** and can be:
+- Deployed independently
+- Scaled horizontally
+- Replaced without affecting others
+
+In production:
+- HTTP → Cloud Pub/Sub or Kafka
+- JSON file → Firestore or PostgreSQL
+- Express servers → Cloud Functions or Kubernetes pods

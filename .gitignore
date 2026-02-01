@@ -6,3 +6,9 @@ dist/
 .vscode/
 *.tgz
 .firebase/
+
+# Keep database.json but ignore changes
+# data/database.json
+
+# Service node_modules are installed separately
+services/*/node_modules/
